@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import {
   DEFAULT_UNO_CONFIG,
   GAME_MODES,
+  type ChatMessage,
   type ClientRoomState,
   type GameAction,
   type GameMode,
@@ -14,6 +15,8 @@ import { RoomStore, type ServerPlayer, type ServerRoom } from './roomStore.js';
 
 export const ROOM_INACTIVITY_TTL_MS = 30 * 60 * 1000; // 30 minutos
 export const REVEAL_AUTO_ADVANCE_MS = 4000;
+export const MAX_CHAT_MESSAGES = 50;
+export const MAX_CHAT_LENGTH = 200;
 
 export type RoomActionResult<T = void> =
   | { ok: true; data: T; room: ServerRoom }
@@ -103,6 +106,7 @@ export class RoomManager {
       hostId: playerId,
       players: [host],
       gameState: null,
+      chatMessages: [],
       lastActivityAt: this.now(),
     };
 
@@ -413,6 +417,39 @@ export class RoomManager {
     return { ok: true, room, data: undefined };
   }
 
+  sendChatMessage(
+    socketId: string,
+    rawText: string,
+  ): RoomActionResult<ChatMessage> {
+    const found = this.store.findBySocket(socketId);
+    if (!found) return { ok: false, error: 'No estás en una sala.' };
+
+    const text = rawText.trim().replace(/\s+/g, ' ');
+    if (text.length === 0) {
+      return { ok: false, error: 'Escribí un mensaje antes de enviar.' };
+    }
+    if (text.length > MAX_CHAT_LENGTH) {
+      return {
+        ok: false,
+        error: `El mensaje no puede superar los ${MAX_CHAT_LENGTH} caracteres.`,
+      };
+    }
+
+    const { room, player } = found;
+    const message: ChatMessage = {
+      id: crypto.randomUUID().slice(0, 8),
+      playerId: player.id,
+      playerName: player.name,
+      text,
+      sentAt: this.now(),
+    };
+
+    room.chatMessages = [...room.chatMessages, message].slice(-MAX_CHAT_MESSAGES);
+    room.lastActivityAt = this.now();
+
+    return { ok: true, room, data: message };
+  }
+
   buildClientState(room: ServerRoom, viewerPlayerId: string): ClientRoomState {
     const engine = getGameEngine(room.mode);
     const cardCounts = room.gameState ? engine.getCardCounts(room.gameState) : {};
@@ -435,6 +472,7 @@ export class RoomManager {
       game: room.gameState
         ? engine.toClientView(room.gameState, viewerPlayerId)
         : null,
+      chatMessages: room.chatMessages.map((m) => ({ ...m })),
     };
   }
 

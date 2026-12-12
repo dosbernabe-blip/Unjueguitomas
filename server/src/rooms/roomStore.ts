@@ -1,4 +1,4 @@
-import type { GameMode, RoomConfig, RoomStatus } from '@uno-chamuyo/shared';
+import type { ChatMessage, GameMode, RoomConfig, RoomStatus } from '@uno-chamuyo/shared';
 import type { AnyGameState } from '../games/registry.js';
 
 export interface ServerPlayer {
@@ -18,6 +18,7 @@ export interface ServerRoom {
   hostId: string;
   players: ServerPlayer[];
   gameState: AnyGameState | null;
+  chatMessages: ChatMessage[];
   lastActivityAt: number;
   revealTimer?: ReturnType<typeof setTimeout>;
 }

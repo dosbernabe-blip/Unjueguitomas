@@ -5,6 +5,12 @@ import type {
 import type { Server, Socket } from 'socket.io';
 import type { RoomManager } from '../rooms/roomManager.js';
 import type { ServerRoom } from '../rooms/roomStore.js';
+import {
+  extractClientIp,
+  logGameStarted,
+  logRoomCreated,
+  logRoomJoined,
+} from '../utils/activityLogger.js';
 
 export type TypedIO = Server<ClientToServerEvents, ServerToClientEvents>;
 export type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
@@ -23,6 +29,12 @@ export function broadcastRoomState(
 
 export function registerSocketHandlers(io: TypedIO, manager: RoomManager): void {
   io.on('connection', (socket: TypedSocket) => {
+    const clientIp = extractClientIp(
+      socket.handshake.headers,
+      socket.handshake.address,
+    );
+    const userAgent = socket.handshake.headers['user-agent'];
+
     socket.on('room:create', (payload, ack) => {
       const res = manager.createRoom(socket.id, payload.nickname, payload.mode);
       if (!res.ok) {
@@ -32,6 +44,13 @@ export function registerSocketHandlers(io: TypedIO, manager: RoomManager): void 
       socket.join(res.room.code);
       ack({ ok: true, data: res.data });
       broadcastRoomState(io, manager, res.room);
+      logRoomCreated({
+        nickname: payload.nickname.trim(),
+        roomCode: res.room.code,
+        mode: res.room.mode,
+        ip: clientIp,
+        userAgent,
+      });
     });
 
     socket.on('room:join', (payload, ack) => {
@@ -43,6 +62,13 @@ export function registerSocketHandlers(io: TypedIO, manager: RoomManager): void 
       socket.join(res.room.code);
       ack({ ok: true, data: res.data });
       broadcastRoomState(io, manager, res.room);
+      logRoomJoined({
+        nickname: payload.nickname.trim(),
+        roomCode: res.room.code,
+        players: res.room.players.map((p) => p.name),
+        ip: clientIp,
+        userAgent,
+      });
     });
 
     socket.on('room:reconnect', (payload, ack) => {
@@ -105,6 +131,12 @@ export function registerSocketHandlers(io: TypedIO, manager: RoomManager): void 
       }
       ack({ ok: true, data: undefined });
       broadcastRoomState(io, manager, res.room);
+      logGameStarted({
+        roomCode: res.room.code,
+        mode: res.room.mode,
+        players: res.room.players.map((p) => p.name),
+        isRematch: false,
+      });
     });
 
     socket.on('game:rematch', (ack) => {
@@ -115,6 +147,12 @@ export function registerSocketHandlers(io: TypedIO, manager: RoomManager): void 
       }
       ack({ ok: true, data: undefined });
       broadcastRoomState(io, manager, res.room);
+      logGameStarted({
+        roomCode: res.room.code,
+        mode: res.room.mode,
+        players: res.room.players.map((p) => p.name),
+        isRematch: true,
+      });
     });
 
     socket.on('game:action', (payload, ack) => {
@@ -125,6 +163,16 @@ export function registerSocketHandlers(io: TypedIO, manager: RoomManager): void 
       }
       ack({ ok: true, data: undefined });
       broadcastRoomState(io, manager, res.room);
+    });
+
+    socket.on('chat:send', (payload, ack) => {
+      const res = manager.sendChatMessage(socket.id, payload.text);
+      if (!res.ok) {
+        ack({ ok: false, error: res.error });
+        return;
+      }
+      ack({ ok: true, data: undefined });
+      io.to(res.room.code).emit('chat:message', res.data);
     });
 
     socket.on('room:leave', (ack) => {

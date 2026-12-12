@@ -105,4 +105,25 @@ describe('RoomManager — salas, reconexión y limpieza', () => {
     expect(closed).toEqual([created.data.roomCode]);
     expect(manager.getRoomCount()).toBe(0);
   });
+
+  it('envía y conserva mensajes de mini chat acotados a la sala', () => {
+    const manager = new RoomManager({ revealAutoAdvanceMs: 0 });
+    const c = manager.createRoom('sock_1', 'Berni');
+    expect(c.ok).toBe(true);
+    if (!c.ok) return;
+
+    const emptyRes = manager.sendChatMessage('sock_1', '   ');
+    expect(emptyRes.ok).toBe(false);
+
+    const okRes = manager.sendChatMessage('sock_1', '  Hola amor!  ');
+    expect(okRes.ok).toBe(true);
+    if (!okRes.ok) return;
+
+    expect(okRes.data.text).toBe('Hola amor!');
+    expect(okRes.data.playerName).toBe('Berni');
+
+    const state = manager.buildClientState(okRes.room, c.data.playerId);
+    expect(state.chatMessages).toHaveLength(1);
+    expect(state.chatMessages[0]?.text).toBe('Hola amor!');
+  });
 });
