@@ -1,0 +1,19 @@
+{
+  "name": "UNO & Chamuyo Online",
+  "short_name": "UNO Chamuyo",
+  "description": "Juego multijugador en tiempo real de cartas y engaño con amigos.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1914",
+  "theme_color": "#0d1914",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

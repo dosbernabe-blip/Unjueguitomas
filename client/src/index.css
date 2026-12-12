@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+:root {
+  --bg-table: #0c1813;
+  --bg-table-glow: #153024;
+  --bg-surface: #13241d;
+  --bg-elevated: #1c3429;
+  --bg-overlay: rgba(7, 13, 10, 0.86);
+  --border-subtle: rgba(245, 244, 239, 0.12);
+  --border-strong: rgba(245, 244, 239, 0.28);
+
+  --ink-primary: #f5f4ef;
+  --ink-secondary: #b7c6bd;
+  --ink-muted: #7f9488;
+  --ink-dark: #0e1712;
+
+  --accent-gold: #f0b429;
+  --accent-gold-hover: #f7c752;
+  --accent-danger: #e04638;
+  --accent-danger-hover: #f05a4d;
+  --accent-ok: #2ea865;
+
+  --card-red: #d93829;
+  --card-blue: #1f6feb;
+  --card-green: #1e9a54;
+  --card-yellow: #dda112;
+  --card-back: #181d22;
+  --card-border: #f8f7f2;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--bg-table);
+  background-image: radial-gradient(
+    ellipse at 50% 35%,
+    var(--bg-table-glow) 0%,
+    var(--bg-table) 72%
+  );
+  background-attachment: fixed;
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.hand-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hand-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.uno-card-btn {
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.uno-card-btn:hover:not(:disabled) {
+  transform: translateY(-8px);
+}
+
+.uno-card-btn:active:not(:disabled) {
+  transform: translateY(-2px) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uno-card-btn {
+    transition: none;
+  }
+  .uno-card-btn:hover:not(:disabled),
+  .uno-card-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
