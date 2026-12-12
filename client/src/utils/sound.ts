@@ -120,6 +120,11 @@ class SoundEngine {
       this.tone(n, 0.22, 'sine', 0.075, idx * 0.09);
     });
   }
+
+  /** Burbuja suave al recibir un mensaje de chat */
+  playChat(): void {
+    this.tone(740, 0.07, 'sine', 0.05, 0, 980);
+  }
 }
 
 export const soundEngine = new SoundEngine();

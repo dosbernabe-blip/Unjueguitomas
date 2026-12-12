@@ -12,7 +12,9 @@ interface LobbyScreenProps {
   room: ClientRoomState;
   error: string | null;
   muted: boolean;
+  unreadChatCount: number;
   onToggleMute: () => void;
+  onOpenChat: () => void;
   onSelectMode: (mode: GameMode) => Promise<boolean>;
   onUpdateUnoConfig: (patch: Partial<UnoOriginalConfig>) => Promise<boolean>;
   onStartGame: () => Promise<boolean>;
@@ -23,7 +25,9 @@ export function LobbyScreen({
   room,
   error,
   muted,
+  unreadChatCount,
   onToggleMute,
+  onOpenChat,
   onSelectMode,
   onUpdateUnoConfig,
   onStartGame,
@@ -95,7 +99,36 @@ export function LobbyScreen({
               {room.code}
             </h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenChat}
+              className="text-xs px-3 py-2 rounded-xl border cursor-pointer flex items-center gap-1"
+              style={{
+                borderColor:
+                  unreadChatCount > 0
+                    ? 'var(--accent-gold)'
+                    : 'var(--border-subtle)',
+                color:
+                  unreadChatCount > 0
+                    ? 'var(--accent-gold)'
+                    : 'var(--ink-primary)',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <span>Chat</span>
+              {unreadChatCount > 0 && (
+                <span
+                  className="px-1.5 rounded-full text-[10px] font-black"
+                  style={{
+                    backgroundColor: 'var(--accent-gold)',
+                    color: 'var(--ink-dark)',
+                  }}
+                >
+                  {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                </span>
+              )}
+            </button>
             <button
               type="button"
               onClick={onToggleMute}
@@ -107,7 +140,7 @@ export function LobbyScreen({
                 backgroundColor: 'var(--bg-surface)',
               }}
             >
-              {muted ? 'Sonido: Off' : 'Sonido: On'}
+              {muted ? 'Mute' : 'Sonido'}
             </button>
             <button
               type="button"

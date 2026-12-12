@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type {
   AckResponse,
+  ChatMessage,
   ClientRoomState,
   ClientToServerEvents,
   GameAction,
@@ -91,6 +92,7 @@ export interface UseGameSocketReturn {
   connected: boolean;
   reconnecting: boolean;
   room: ClientRoomState | null;
+  chatMessages: ChatMessage[];
   error: string | null;
   savedNickname: string;
   initialRoomCode: string;
@@ -103,6 +105,7 @@ export interface UseGameSocketReturn {
   startGame: () => Promise<boolean>;
   rematch: () => Promise<boolean>;
   sendAction: (action: GameAction) => Promise<boolean>;
+  sendChatMessage: (text: string) => Promise<boolean>;
 }
 
 export function useGameSocket(): UseGameSocketReturn {
@@ -110,6 +113,7 @@ export function useGameSocket(): UseGameSocketReturn {
   const [connected, setConnected] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
   const [room, setRoom] = useState<ClientRoomState | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const initialNickname = useRef<string>(readSavedNickname());
@@ -169,7 +173,15 @@ export function useGameSocket(): UseGameSocketReturn {
 
     socket.on('room:state', (nextState) => {
       setRoom(nextState);
+      setChatMessages(nextState.chatMessages ?? []);
       setRoomCodeInUrl(nextState.code);
+    });
+
+    socket.on('chat:message', (msg) => {
+      setChatMessages((prev) => {
+        if (prev.some((m) => m.id === msg.id)) return prev;
+        return [...prev, msg].slice(-50);
+      });
     });
 
     socket.on('room:error', (payload) => {
@@ -179,6 +191,7 @@ export function useGameSocket(): UseGameSocketReturn {
     socket.on('room:closed', (payload) => {
       writeTabSession(null);
       setRoom(null);
+      setChatMessages([]);
       setRoomCodeInUrl(null);
       setError(payload.reason);
     });
@@ -264,6 +277,7 @@ export function useGameSocket(): UseGameSocketReturn {
       writeTabSession(null);
       setRoomCodeInUrl(null);
       setRoom(null);
+      setChatMessages([]);
       setError(null);
       if (!socket || !socket.connected) {
         resolve();
@@ -369,10 +383,29 @@ export function useGameSocket(): UseGameSocketReturn {
     });
   }, []);
 
+  const sendChatMessage = useCallback((text: string): Promise<boolean> => {
+    return new Promise((resolve) => {
+      const socket = socketRef.current;
+      if (!socket || !socket.connected) {
+        resolve(false);
+        return;
+      }
+      socket.emit('chat:send', { text }, (res) => {
+        if (!res.ok) {
+          setError(res.error);
+          resolve(false);
+          return;
+        }
+        resolve(true);
+      });
+    });
+  }, []);
+
   return {
     connected,
     reconnecting,
     room,
+    chatMessages,
     error,
     savedNickname: initialNickname.current,
     initialRoomCode: urlRoomCode.current,
@@ -385,5 +418,6 @@ export function useGameSocket(): UseGameSocketReturn {
     startGame,
     rematch,
     sendAction,
+    sendChatMessage,
   };
 }

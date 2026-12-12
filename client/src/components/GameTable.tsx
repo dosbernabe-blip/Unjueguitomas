@@ -10,6 +10,7 @@ import { haptic, soundEngine } from '../utils/sound';
 import { CardStack } from './CardStack';
 import { ClaimPickerModal } from './ClaimPickerModal';
 import { RevealOverlay } from './RevealOverlay';
+import { RoomTopBar } from './RoomTopBar';
 import { RulesModal } from './RulesModal';
 import { UnoCard } from './UnoCard';
 
@@ -18,7 +19,9 @@ interface GameTableProps {
   game: IgualOMasAltoView;
   error: string | null;
   muted: boolean;
+  unreadChatCount: number;
   onToggleMute: () => void;
+  onOpenChat: () => void;
   onSendAction: (action: GameAction) => Promise<boolean>;
   onRematch: () => Promise<boolean>;
   onLeaveRoom: () => Promise<void>;
@@ -29,7 +32,9 @@ export function GameTable({
   game,
   error,
   muted,
+  unreadChatCount,
   onToggleMute,
+  onOpenChat,
   onSendAction,
   onRematch,
   onLeaveRoom,
@@ -146,64 +151,16 @@ export function GameTable({
 
   return (
     <div className="min-h-dvh flex flex-col justify-between max-w-2xl mx-auto px-3 pt-3 sm:px-5 sm:pt-4 gap-3 safe-bottom">
-      {/* Encabezado compacto */}
-      <header className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg border"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--accent-gold)',
-            }}
-          >
-            {room.code}
-          </span>
-          <span className="text-xs truncate" style={{ color: 'var(--ink-muted)' }}>
-            Ronda {game.roundNumber}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowRules(true)}
-            className="text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer"
-            style={{
-              borderColor: 'var(--border-subtle)',
-              backgroundColor: 'var(--bg-surface)',
-              color: 'var(--ink-secondary)',
-            }}
-          >
-            Reglas
-          </button>
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
-            className="text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer"
-            style={{
-              borderColor: 'var(--border-subtle)',
-              backgroundColor: 'var(--bg-surface)',
-              color: muted ? 'var(--ink-muted)' : 'var(--ink-secondary)',
-            }}
-          >
-            {muted ? 'Mute' : 'Sonido'}
-          </button>
-          <button
-            type="button"
-            onClick={onLeaveRoom}
-            className="text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer"
-            style={{
-              borderColor: 'var(--border-subtle)',
-              backgroundColor: 'var(--bg-surface)',
-              color: 'var(--ink-secondary)',
-            }}
-          >
-            Salir
-          </button>
-        </div>
-      </header>
+      <RoomTopBar
+        roomCode={room.code}
+        subtitle={`Ronda ${game.roundNumber}`}
+        muted={muted}
+        unreadChatCount={unreadChatCount}
+        onToggleMute={onToggleMute}
+        onOpenChat={onOpenChat}
+        onOpenRules={() => setShowRules(true)}
+        onLeaveRoom={onLeaveRoom}
+      />
 
       {/* Rivales */}
       <section aria-label="Rivales" className="flex flex-wrap justify-center gap-2">

@@ -11,6 +11,14 @@ export interface PublicPlayer {
   cardCount: number;
 }
 
+export interface ChatMessage {
+  id: string;
+  playerId: string;
+  playerName: string;
+  text: string;
+  sentAt: number;
+}
+
 /* ============================
  * MODO 1: IGUAL O MÁS ALTO
  * ============================ */
@@ -262,4 +270,5 @@ export interface ClientRoomState {
   myPlayerId: string;
   players: PublicPlayer[];
   game: GameClientView | null;
+  chatMessages: ChatMessage[];
 }

@@ -1,5 +1,5 @@
 import type { GameMode, UnoOriginalConfig } from './modes.js';
-import type { ClientRoomState, GameAction } from './state.js';
+import type { ChatMessage, ClientRoomState, GameAction } from './state.js';
 
 export type AckResponse<T = void> =
   | { ok: true; data: T }
@@ -40,10 +40,15 @@ export interface ClientToServerEvents {
     ack: (res: AckResponse<void>) => void,
   ) => void;
   'game:rematch': (ack: (res: AckResponse<void>) => void) => void;
+  'chat:send': (
+    payload: { text: string },
+    ack: (res: AckResponse<void>) => void,
+  ) => void;
 }
 
 export interface ServerToClientEvents {
   'room:state': (state: ClientRoomState) => void;
   'room:error': (payload: { message: string }) => void;
   'room:closed': (payload: { reason: string }) => void;
+  'chat:message': (message: ChatMessage) => void;
 }
